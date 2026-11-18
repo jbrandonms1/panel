@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panel">
+<meta name="theme-color" content="#0b0716">
+<link rel="apple-touch-icon" href="icono.png">
+<title>Panel BZ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#0b0716; --card:rgba(24,14,44,.72); --line:rgba(160,110,255,.25);
+  --txt:#f4eeff; --sub:#c7b6f5; --dim:#8a7cab;
+  --neonA:#c65cff; --neonB:#4dadff; --ok:#3ddc97; --warn:#ffb547; --bad:#ff4d6d;
+  --st:env(safe-area-inset-top); --sb:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);overflow:hidden;
+  font:15px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#paginas{position:relative;z-index:1;display:flex;height:100%;overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#paginas::-webkit-scrollbar{display:none}
+.pag{flex:0 0 100%;height:100%;scroll-snap-align:start;padding:calc(var(--st) + 14px) 18px calc(var(--sb) + 44px);
+  display:flex;flex-direction:column;overflow-y:auto}
+#puntos{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 14px);display:flex;justify-content:center;gap:8px;z-index:3}
+#puntos i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25);transition:.3s}
+#puntos i.on{background:var(--neonA);box-shadow:0 0 8px var(--neonA);width:20px;border-radius:4px}
+h1{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--sub);font-weight:600}
+
+/* ---------- Spotify ---------- */
+#musica{align-items:center;justify-content:center;gap:18px;text-align:center}
+#musica h1{position:absolute;top:calc(var(--st) + 14px)}
+.marco{position:relative;width:min(72vw,300px);aspect-ratio:1;border-radius:18px;
+  box-shadow:0 0 0 2px rgba(255,255,255,.12),0 0 calc(18px + var(--kick,0)*40px) rgba(198,92,255,calc(.45 + var(--kick,0))),
+  0 20px 50px rgba(0,0,0,.6);transform:scale(calc(1 + var(--kick,0)*.04));transition:transform .08s}
+.marco img{width:100%;height:100%;object-fit:cover;border-radius:18px;display:block}
+.marco .vacio{position:absolute;inset:0;border-radius:18px;display:grid;place-items:center;font-size:64px;
+  background:linear-gradient(135deg,#3a1670,#14306e)}
+#titulo{font-size:22px;font-weight:700;max-width:88vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 8px #000}
+#artista{font-size:16px;color:var(--sub);margin-top:-12px;max-width:88vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{width:min(84vw,340px)}
+.barra{position:relative;height:22px;display:flex;align-items:center}
+.barra .riel{width:100%;height:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+.barra .lleno{height:100%;width:0;background:linear-gradient(90deg,var(--neonA),var(--neonB));box-shadow:0 0 10px var(--neonA)}
+.barra .bola{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 10px var(--neonA);left:0;transform:translateX(-6px)}
+.tiempos{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.controles{display:flex;align-items:center;gap:34px}
+.btn{width:64px;height:64px;display:grid;place-items:center;border-radius:50%;background:rgba(10,4,20,.4);border:0;cursor:pointer}
+.btn.grande{width:84px;height:84px}
+.btn svg{overflow:visible}
+.btn:active{transform:scale(.92)}
+.neonA{fill:rgba(198,92,255,.16);stroke:#e7c2ff;stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 0 4px #c65cff) drop-shadow(0 0 10px #c65cff)}
+.neonB{fill:rgba(77,173,255,.16);stroke:#c6e6ff;stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 0 4px #4dadff) drop-shadow(0 0 9px #4dadff)}
+#espectro{width:min(88vw,360px);height:54px}
+.aviso{font-size:13px;color:var(--dim)}
+.boton-txt{border:1px solid var(--neonA);color:var(--txt);background:rgba(198,92,255,.12);border-radius:12px;
+  padding:10px 18px;font:600 15px -apple-system,system-ui;box-shadow:0 0 12px rgba(198,92,255,.35)}
+
+/* ---------- Dispositivos ---------- */
+.cab{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:2px}
+#reloj{font-size:44px;font-weight:200;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+#fecha{color:var(--sub);font-size:14px;text-transform:capitalize}
+.tarjeta{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.t-cab{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.t-cab b{font-size:17px}
+.t-cab .est{margin-left:auto;font-size:12px;color:var(--dim)}
+.led{width:9px;height:9px;border-radius:50%;background:#555}
+.led.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.metr{display:grid;grid-template-columns:52px 1fr 54px;align-items:center;gap:8px;font-size:13px;margin:6px 0}
+.metr span:first-child{color:var(--sub)}
+.metr span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.mb{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.mb i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--neonB),var(--neonA));transition:width .6s}
+.mb i.caliente{background:linear-gradient(90deg,var(--warn),var(--bad))}
+.extra{font-size:12px;color:var(--dim);margin-top:4px}
+.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acciones button{flex:1 1 30%;border:1px solid rgba(160,110,255,.45);background:rgba(160,110,255,.10);color:var(--txt);
+  border-radius:12px;padding:10px 6px;font:600 13px -apple-system,system-ui}
+.acciones button:active{background:rgba(198,92,255,.35)}
+.acciones button.peligro{border-color:rgba(255,77,109,.5);background:rgba(255,77,109,.08)}
+.acciones button:disabled{opacity:.35}
+/* ---------- Inicio (pantalla ambiental) ---------- */
+#inicio{gap:12px;justify-content:center}
+.reloj-g{display:flex;align-items:baseline;justify-content:center;gap:8px;margin-top:6px}
+#hh{font-size:clamp(84px,26vw,130px);font-weight:100;letter-spacing:-4px;line-height:1;font-variant-numeric:tabular-nums;
+  text-shadow:0 0 18px rgba(198,92,255,.55),0 0 40px rgba(77,173,255,.25)}
+#ampm{font-size:22px;font-weight:300;color:var(--sub)}
+#fechaL{text-align:center;color:var(--sub);font-size:18px;text-transform:capitalize;margin-top:-4px;margin-bottom:6px}
+.clima-ahora{display:flex;align-items:center;gap:14px}
+.cico{font-size:52px;line-height:1;filter:drop-shadow(0 0 10px rgba(255,255,255,.25))}
+#cTemp{font-size:40px;font-weight:200;line-height:1}
+.sub{color:var(--sub);font-size:14px}
+.cmeta{margin-left:auto;text-align:right;font-size:13px;color:var(--sub);line-height:1.55}
+.horas{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:10px 8px}
+.horas::-webkit-scrollbar{display:none}
+.hora{flex:0 0 52px;text-align:center;font-size:12px;color:var(--sub);display:flex;flex-direction:column;gap:3px}
+.hora .i{font-size:22px}
+.hora .t{color:var(--txt);font-size:15px}
+.hora .ll{color:var(--neonB);font-size:11px;min-height:13px}
+.dias{display:flex;flex-direction:column;gap:7px}
+.dia{display:grid;grid-template-columns:44px 28px 34px 1fr 34px;align-items:center;gap:8px;font-size:14px}
+.dia .n{color:var(--sub);text-transform:capitalize}
+.dia .mn{color:var(--dim);text-align:right}
+.dia .rg{height:5px;border-radius:3px;background:rgba(255,255,255,.08);position:relative}
+.dia .rg i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,var(--neonB),var(--neonA))}
+.mini{display:flex;align-items:center;gap:12px;padding:10px 12px}
+.mini img{width:46px;height:46px;border-radius:9px;object-fit:cover}
+.mini .tx{min-width:0;flex:1}
+.mini .tx b,.mini .tx span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .tx span{font-size:13px;color:var(--sub)}
+.ajustes{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.ajustes button{border:1px solid var(--line);background:rgba(24,14,44,.5);color:var(--sub);border-radius:20px;padding:6px 12px;font:12px -apple-system,system-ui}
+#noche{position:fixed;inset:0;z-index:4;pointer-events:none;background:rgba(10,0,0,.62);mix-blend-mode:multiply;opacity:0;transition:opacity 1.5s}
+body.de-noche #noche{opacity:1}
+body.de-noche #hh{text-shadow:0 0 14px rgba(255,90,60,.5);color:#ffd9cc}
+/* estilo Espejo: negro puro, texto blanco fino, sin animaciones ni bordes (para detrás de un espejo espía) */
+body.espejo{--card:transparent;--line:transparent;--sub:#bdbdbd;--dim:#8a8a8a}
+body.espejo #fx{display:none}
+body.espejo #hh{text-shadow:none;font-weight:100}
+body.espejo .tarjeta{-webkit-backdrop-filter:none;backdrop-filter:none;padding-left:4px;padding-right:4px}
+body.espejo .dia .rg i{background:#fff}
+/* ---------- TV ---------- */
+#tv{gap:10px}
+.buscar{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(24,14,44,.8);
+  color:var(--txt);font:16px -apple-system,system-ui;outline:none;-webkit-user-select:text;user-select:text}
+.buscar:focus{border-color:var(--neonA);box-shadow:0 0 10px rgba(198,92,255,.4)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:0 0 auto}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:7px 13px;border-radius:20px;border:1px solid var(--line);background:rgba(24,14,44,.6);color:var(--sub);font:600 13px -apple-system,system-ui}
+.chip.on{border-color:var(--neonA);color:var(--txt);background:rgba(198,92,255,.22);box-shadow:0 0 10px rgba(198,92,255,.35)}
+#canales{display:flex;flex-direction:column;gap:6px;padding-bottom:20px}
+.canal{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;background:var(--card);border:1px solid rgba(160,110,255,.15)}
+.canal:active{background:rgba(198,92,255,.25)}
+.canal .logo{width:44px;height:44px;border-radius:10px;background:#1c1233 center/contain no-repeat;flex:0 0 auto;display:grid;place-items:center;font-size:18px;color:var(--dim)}
+.canal .nom{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.canal .grp{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.canal .fav{margin-left:auto;font-size:20px;color:var(--dim);padding:4px 2px}
+.canal .fav.on{color:#ffd166;text-shadow:0 0 8px #ffd166}
+#reproductor{position:fixed;inset:0;z-index:6;background:#000;display:none;flex-direction:column}
+#reproductor.on{display:flex}
+#reproductor video{flex:1;width:100%;background:#000}
+.rbar{display:flex;align-items:center;gap:10px;padding:calc(var(--st) + 8px) 14px 10px;background:linear-gradient(#0b0716,#0b071600)}
+.rbar b{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar button{border:1px solid var(--line);background:rgba(24,14,44,.8);color:var(--txt);border-radius:10px;padding:8px 12px;font:600 14px -apple-system,system-ui}
+.rnav{display:flex;justify-content:space-between;padding:10px 14px calc(var(--sb) + 12px)}
+#rerr{color:var(--bad);text-align:center;font-size:14px;padding:6px}
+/* ---------- Visualizador ---------- */
+#vispag{justify-content:center;align-items:center;text-align:center}
+#vispag h1{position:absolute;top:calc(var(--st) + 14px)}
+.vintro{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:340px}
+.vlogo{font-size:96px;line-height:1;color:#f0d8ff;text-shadow:0 0 12px #c65cff,0 0 34px #c65cff,0 0 60px #4dadff}
+.vintro p{color:var(--sub);font-size:15px}
+.grande-txt{font-size:18px;padding:14px 26px}
+.vestilos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#visual{position:fixed;inset:0;z-index:7;background:#05030b;display:none}
+#visual.on{display:block}
+#vc{width:100%;height:100%;display:block}
+#vui{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:calc(var(--st) + 8px) 14px 10px;
+  transition:opacity .5s;background:linear-gradient(#05030bcc,#05030b00)}
+#vui.oculto{opacity:0;pointer-events:none}
+#vui button{border:1px solid var(--line);background:rgba(24,14,44,.7);color:var(--txt);border-radius:10px;min-width:40px;padding:8px 10px;font:600 15px -apple-system,system-ui}
+#vNombre{flex:1;color:var(--sub);font-size:14px}
+.vsens{display:flex;gap:6px}
+#vToast{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font-size:26px;font-weight:200;letter-spacing:.15em;
+  text-transform:uppercase;color:#fff;text-shadow:0 0 14px #c65cff;opacity:0;transition:opacity .4s;pointer-events:none}
+#vToast.on{opacity:1}
+#toast{position:fixed;left:50%;bottom:calc(var(--sb) + 40px);transform:translateX(-50%) translateY(20px);opacity:0;
+  background:rgba(30,16,56,.95);border:1px solid var(--neonA);padding:10px 16px;border-radius:12px;z-index:5;transition:.3s;font-size:14px}
+#toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="noche"></div>
+<div id="paginas">
+  <section class="pag" id="inicio">
+    <div class="reloj-g"><span id="hh">--:--</span><span id="ampm"></span></div>
+    <div id="fechaL"></div>
+    <div class="clima-ahora tarjeta">
+      <div id="cIcon" class="cico">·</div>
+      <div><div id="cTemp">--°</div><div id="cDesc" class="sub"></div></div>
+      <div id="cMeta" class="cmeta"></div>
+    </div>
+    <div class="horas tarjeta" id="cHoras"></div>
+    <div class="dias tarjeta" id="cDias"></div>
+    <div class="mini tarjeta" id="miniSp" style="display:none"></div>
+    <div class="ajustes"><button id="bTema"></button><button id="bNoche"></button><button id="bCiudad">📍 Ciudad</button></div>
+  </section>
+  <section class="pag" id="musica" style="display:none">
+    <h1>Spotify</h1>
+    <div class="marco" id="marco"><div class="vacio">♪</div><img id="portada" alt="" style="display:none" crossorigin="anonymous"></div>
+    <div id="titulo">—</div>
+    <div id="artista">&nbsp;</div>
+    <div class="prog">
+      <div class="barra" id="barra"><div class="riel"><div class="lleno" id="lleno"></div></div><div class="bola" id="bola"></div></div>
+      <div class="tiempos"><span id="tpos">0:00</span><span id="tdur">0:00</span></div>
+    </div>
+    <div class="controles">
+      <button class="btn" data-sp="Previous" aria-label="Anterior"><svg width="30" height="30" viewBox="-15 -15 30 30"><path class="neonB" d="M5 -10 L-8 0 L5 10 Z M-11 -10 L-11 10"/></svg></button>
+      <button class="btn grande" data-sp="PlayPause" aria-label="Reproducir"><svg width="44" height="44" viewBox="-22 -22 44 44"><path id="icoPlay" class="neonA" d="M-9 -16 L16 0 L-9 16 Z"/></svg></button>
+      <button class="btn" data-sp="Next" aria-label="Siguiente"><svg width="30" height="30" viewBox="-15 -15 30 30"><path class="neonB" d="M-5 -10 L8 0 L-5 10 Z M11 -10 L11 10"/></svg></button>
+    </div>
+    <canvas id="espectro"></canvas>
+    <div class="aviso" id="avisoSp"></div>
+  </section>
+
+  <section class="pag" id="tv">
+    <div class="cab"><h1>TV por internet</h1><span class="aviso" id="tvcuenta"></span></div>
+    <input class="buscar" id="tvbuscar" type="search" placeholder="Buscar canal…" autocomplete="off">
+    <div class="chips" id="tvchips"></div>
+    <div id="canales"></div>
+  </section>
+  <section class="pag" id="vispag">
+    <h1>Visualizador</h1>
+    <div class="vintro">
+      <div class="vlogo">◭</div>
+      <p>Escucha la música del cuarto con el micrófono del iPhone y la convierte en visuales neón.</p>
+      <button class="boton-txt grande-txt" id="vIniciar">▶ Iniciar visualizador</button>
+      <p class="aviso">Toca la pantalla para cambiar de estilo · ✕ para salir</p>
+      <div class="vestilos" id="vEstilos"></div>
+    </div>
+  </section>
+</div>
+<div id="visual"><canvas id="vc"></canvas>
+  <div id="vui"><button id="vCerrar">✕</button><span id="vNombre"></span><span class="vsens"><button id="vMenos">−</button><button id="vMas">+</button></span></div>
+  <div id="vToast"></div>
+</div>
+<div id="reproductor">
+  <div class="rbar"><button id="rcerrar">✕</button><b id="rnombre"></b><button id="rvlc">VLC</button></div>
+  <video id="video" playsinline controls autoplay></video>
+  <div id="rerr"></div>
+  <div class="rnav"><button class="boton-txt" id="rant">◀ Anterior</button><button class="boton-txt" id="rsig">Siguiente ▶</button></div>
+</div>
+<div id="puntos"><i class="on"></i><i></i><i></i></div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const PLAY = 'M-9 -16 L16 0 L-9 16 Z', PAUSA = 'M-11 -15 L-3 -15 L-3 15 L-11 15 Z M3 -15 L11 -15 L11 15 L3 15 Z';
+let E = null, sp = null, posBase = 0, tBase = 0, bandas = [], bandasReal = false;
+let colA = [198, 92, 255], colB = [77, 173, 255];
+
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2200); }
+function mmss(us){ const s=Math.max(0,Math.floor(us/1e6)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function dur(s){ const d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60); return (d?d+'d ':'')+(h?h+'h ':'')+m+'m'; }
+async function post(u){ try{ const r=await fetch(u,{method:'POST'}); return await r.json(); }catch(e){ return {ok:false,error:'sin conexión'}; } }
+
+/* ---------- páginas ---------- */
+const pags = $('#paginas');
+const paginaActual = () => Math.round(pags.scrollLeft / pags.clientWidth);
+pags.addEventListener('scroll', () => {
+  const i = Math.round(pags.scrollLeft / pags.clientWidth);
+  document.querySelectorAll('#puntos i').forEach((p, k) => p.classList.toggle('on', k === i));
+}, {passive:true});
+
+/* ---------- estado ---------- */
+async function cargar(){
+  E = null;
+  pintarSpotify(); pintarInicio();
+}
+cargar();
+
+function pintarSpotify(){
+  const lp = E && E.laptop, s = lp && lp.online ? lp.spotify : null;
+  const aviso = $('#avisoSp');
+  if (E && E.sinServidor){ aviso.innerHTML = 'Sin jailbreak activo: Spotify vuelve cuando lo reactives con la laptop'; sp = null; return; }
+  if (!lp || !lp.online){ aviso.innerHTML = 'La laptop está apagada o fuera de la red'; sp = null; return; }
+  if (!s || !s.abierto){ aviso.innerHTML = '<button class="boton-txt" onclick="post(\'/api/spotify/Abrir\');toast(\'Abriendo Spotify en la laptop…\')">Abrir Spotify en la laptop</button>'; sp = null;
+    $('#titulo').textContent='Spotify cerrado'; $('#artista').innerHTML='&nbsp;'; return; }
+  aviso.textContent = '';
+  const cambio = !sp || sp.portada !== s.portada;
+  sp = s; posBase = s.pos; tBase = performance.now();
+  $('#titulo').textContent = s.titulo || '—';
+  $('#artista').textContent = s.artista || s.album || '';
+  $('#tdur').textContent = mmss(s.dur);
+  $('#icoPlay').setAttribute('d', s.sonando ? PAUSA : PLAY);
+  if (cambio && s.portada){
+    const img = $('#portada');
+    img.onload = () => { img.style.display='block'; colores(img); };
+    img.src = '/api/portada?u=' + encodeURIComponent(s.portada);
+  }
+}
+
+function colores(img){
+  try{
+    const c=document.createElement('canvas'); c.width=2; c.height=2;
+    const x=c.getContext('2d'); x.drawImage(img,0,0,2,2);
+    const d=x.getImageData(0,0,2,2).data;
+    const viva = (r,g,b) => { const m=Math.max(r,g,b,1), k=Math.min(1.6,235/m); return [r,g,b].map(v=>Math.min(255,Math.round(v*k))); };
+    colA = viva((d[0]+d[4])/2,(d[1]+d[5])/2,(d[2]+d[6])/2);
+    colB = viva((d[8]+d[12])/2,(d[9]+d[13])/2,(d[10]+d[14])/2);
+    if (Math.max(...colA) < 120) colA=[198,92,255];
+    if (Math.max(...colB) < 120) colB=[77,173,255];
+  }catch(e){}
+}
+
+document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', async () => {
+  const c = b.dataset.sp;
+  if (c === 'PlayPause' && sp){ sp.sonando = !sp.sonando; $('#icoPlay').setAttribute('d', sp.sonando ? PAUSA : PLAY); posBase = posActual(); tBase = performance.now(); }
+  const r = await post('/api/spotify/' + c); if (r && r.ok === false) toast('No respondió la laptop');
+  setTimeout(cargar, 350);
+}));
+$('#barra').addEventListener('click', e => {
+  if (!sp || !sp.dur) return;
+  const r = e.currentTarget.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  const us = Math.floor(f * sp.dur); posBase = us; tBase = performance.now();
+  post('/api/spotify/seek?us=' + us);
+});
+function posActual(){ if (!sp) return 0; return Math.min(sp.dur, posBase + (sp.sonando ? (performance.now() - tBase) * 1000 : 0)); }
+
+/* espectro real (de la laptop) o simulado si el audio sale por otro aparato */
+async function cargarEspectro(){
+  if (document.hidden || !sp || !sp.sonando || paginaActual() !== 1){ setTimeout(cargarEspectro, 600); return; }
+  try{ const r = await (await fetch('/api/espectro')).json(); bandasReal = r.bandas && r.bandas.length && r.bandas.reduce((a,b)=>a+b,0)/r.bandas.length > 0.03; if (bandasReal) bandas = r.bandas; }catch(e){ bandasReal = false; }
+  setTimeout(cargarEspectro, 120);
+}
+cargarEspectro();
+
+/* ---------- Inicio: reloj, clima, ajustes ---------- */
+const DIAS = ['dom','lun','mar','mié','jue','vie','sáb'];
+const WMO = {0:['☀️','Despejado','🌙'],1:['🌤️','Mayormente despejado','🌙'],2:['⛅','Parcialmente nublado','☁️'],3:['☁️','Nublado'],
+  45:['🌫️','Niebla'],48:['🌫️','Niebla'],51:['🌦️','Llovizna ligera'],53:['🌦️','Llovizna'],55:['🌧️','Llovizna intensa'],
+  61:['🌧️','Lluvia ligera'],63:['🌧️','Lluvia'],65:['🌧️','Lluvia fuerte'],66:['🌧️','Lluvia helada'],67:['🌧️','Lluvia helada'],
+  71:['🌨️','Nieve ligera'],73:['🌨️','Nieve'],75:['❄️','Nevada'],80:['🌦️','Chubascos'],81:['🌧️','Chubascos'],82:['⛈️','Chubascos fuertes'],
+  95:['⛈️','Tormenta'],96:['⛈️','Tormenta con granizo'],99:['⛈️','Tormenta con granizo']};
+const ico = (c, dia=1) => { const w = WMO[c] || ['·','']; return (!dia && w[2]) ? w[2] : w[0]; };
+let ajustes = {tema:'neon', noche:'auto'}; try{ Object.assign(ajustes, JSON.parse(localStorage.getItem('ajustes')||'{}')); }catch(e){}
+let ciudad = {nombre:'Guadalajara', lat:20.67, lon:-103.35}, despertarHasta = 0;
+function guardarAjustes(){ try{ localStorage.setItem('ajustes', JSON.stringify(ajustes)); }catch(e){} aplicarAjustes(); }
+function aplicarAjustes(){
+  document.body.classList.toggle('espejo', ajustes.tema === 'espejo');
+  $('#bTema').textContent = 'Estilo: ' + (ajustes.tema === 'espejo' ? 'Espejo' : 'Neón');
+  $('#bNoche').textContent = 'Noche: ' + ({auto:'auto (22–7 h)', si:'siempre', no:'nunca'})[ajustes.noche];
+  revisarNoche();
+}
+function revisarNoche(){
+  const h = new Date().getHours(), auto = h >= 22 || h < 7;
+  const on = (ajustes.noche === 'si' || (ajustes.noche === 'auto' && auto)) && Date.now() > despertarHasta;
+  document.body.classList.toggle('de-noche', on);
+}
+$('#bTema').onclick = () => { ajustes.tema = ajustes.tema === 'espejo' ? 'neon' : 'espejo'; guardarAjustes(); };
+$('#bNoche').onclick = () => { ajustes.noche = {auto:'si', si:'no', no:'auto'}[ajustes.noche]; guardarAjustes(); };
+document.addEventListener('touchstart', () => { if (document.body.classList.contains('de-noche')){ despertarHasta = Date.now() + 20000; revisarNoche(); } }, {passive:true});
+
+function reloj(){
+  const n = new Date();
+  const p = n.toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}).split(/\s+/);
+  $('#hh').textContent = p[0]; $('#ampm').textContent = (p.slice(1).join(' ') || '').replace(/\./g,'');
+  $('#fechaL').textContent = n.toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'});
+  revisarNoche();
+}
+setInterval(reloj, 1000); reloj();
+
+let clima = null; try{ clima = JSON.parse(localStorage.getItem('clima') || 'null'); }catch(e){}
+async function cargarClima(){
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${ciudad.lat}&longitude=${ciudad.lon}`
+    + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day'
+    + '&hourly=temperature_2m,precipitation_probability,weather_code,is_day'
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max'
+    + '&timezone=auto&forecast_days=6';
+  try{ clima = await (await fetch(u)).json(); try{ localStorage.setItem('clima', JSON.stringify(clima)); }catch(e){} }catch(e){}
+  pintarClima();
+}
+const hm = iso => new Date(iso).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}).replace(/\./g,'');
+function pintarClima(){
+  if (!clima || !clima.current) return;
+  const c = clima.current, d = clima.daily, h = clima.hourly;
+  $('#cIcon').textContent = ico(c.weather_code, c.is_day);
+  $('#cTemp').textContent = Math.round(c.temperature_2m) + '°';
+  $('#cDesc').textContent = (WMO[c.weather_code] || ['',''])[1] + ' · se siente ' + Math.round(c.apparent_temperature) + '°';
+  $('#cMeta').innerHTML = `↑ ${Math.round(d.temperature_2m_max[0])}°  ↓ ${Math.round(d.temperature_2m_min[0])}°<br>💧 ${c.relative_humidity_2m}% · 💨 ${Math.round(c.wind_speed_10m)} km/h<br>🌅 ${hm(d.sunrise[0])} · 🌇 ${hm(d.sunset[0])}`;
+  const ahora = Date.now(); let i0 = h.time.findIndex(t => new Date(t).getTime() > ahora - 3600e3); if (i0 < 0) i0 = 0;
+  let hs = '';
+  for (let i = i0; i < i0 + 12 && i < h.time.length; i++){
+    const t = new Date(h.time[i]), pp = h.precipitation_probability[i];
+    hs += `<div class="hora"><span>${i === i0 ? 'Ahora' : t.toLocaleTimeString('es-MX',{hour:'numeric'}).replace(/\./g,'').replace(' ','')}</span><span class="i">${ico(h.weather_code[i], h.is_day[i])}</span><span class="t">${Math.round(h.temperature_2m[i])}°</span><span class="ll">${pp >= 20 ? pp + '%' : ''}</span></div>`;
+  }
+  $('#cHoras').innerHTML = hs;
+  const mn = Math.min(...d.temperature_2m_min), mx = Math.max(...d.temperature_2m_max);
+  $('#cDias').innerHTML = d.time.slice(0, 6).map((t, i) => {
+    const a = (d.temperature_2m_min[i] - mn) / (mx - mn || 1) * 100, b = (d.temperature_2m_max[i] - mn) / (mx - mn || 1) * 100;
+    const nom = i === 0 ? 'Hoy' : DIAS[new Date(t + 'T12:00').getDay()];
+    const ll = d.precipitation_probability_max[i];
+    return `<div class="dia"><span class="n">${nom}</span><span>${ico(d.weather_code[i])}</span><span class="mn">${Math.round(d.temperature_2m_min[i])}°</span><div class="rg"><i style="left:${a}%;right:${100-b}%"></i></div><span>${Math.round(d.temperature_2m_max[i])}°${ll>=30?`<small style="color:var(--neonB)"> ${ll}%</small>`:''}</span></div>`;
+  }).join('');
+}
+pintarClima(); setInterval(cargarClima, 15 * 60 * 1000);
+aplicarAjustes();
+
+function pintarInicio(){
+  if (E && E.ciudad && E.ciudad.lat && (E.ciudad.lat !== ciudad.lat || !clima)){ ciudad = E.ciudad; cargarClima(); }
+  const s = E && E.laptop && E.laptop.online && E.laptop.spotify;
+  const m = $('#miniSp');
+  if (s && s.abierto && s.titulo){
+    m.style.display = 'flex';
+    m.innerHTML = `${s.portada ? `<img src="/api/portada?u=${encodeURIComponent(s.portada)}">` : ''}<div class="tx"><b>${s.titulo.replace(/</g,'&lt;')}</b><span>${(s.artista||'').replace(/</g,'&lt;')}</span></div><span style="font-size:22px">${s.sonando ? '♫' : '⏸'}</span>`;
+  } else m.style.display = 'none';
+}
+$('#miniSp').onclick = () => pags.scrollTo({left: pags.clientWidth, behavior: 'smooth'});
+if (!clima || !clima.current) cargarClima(); else setTimeout(cargarClima, 3000);
+
+/* ---------- TV ---------- */
+const LISTAS = [['tv-mexico.m3u','México'],['tv-espanol.m3u','En español']];
+let canales = [], filtro = 'Favoritos', vista = [], actual = -1;
+let favs = []; try{ favs = JSON.parse(localStorage.getItem('tvfavs') || '[]'); }catch(e){}
+function parseM3U(txt, lista){
+  const out = []; let inf = null;
+  for (const l of txt.split(/\r?\n/)){
+    if (l.startsWith('#EXTINF')){ inf = l; continue; }
+    if (inf && /^https?:\/\//.test(l)){
+      const nom = (inf.split(',').slice(1).join(',') || '').trim().replace(/\s*\[.*?\]\s*/g,' ').trim();
+      const logo = (inf.match(/tvg-logo="([^"]*)"/)||[])[1] || '';
+      const grp = (inf.match(/group-title="([^"]*)"/)||[])[1] || '';
+      out.push({nom, logo, grp: grp.split(';')[0], url: l.trim(), lista}); inf = null;
+    }
+  }
+  return out;
+}
+async function cargarTV(){
+  canales = [];
+  for (const [f, nom] of LISTAS){
+    try{ const t = await (await fetch(f, {cache:'no-store'})).text(); canales.push(...parseM3U(t, nom)); }catch(e){}
+  }
+  const vistos = new Set(); canales = canales.filter(c => !vistos.has(c.url) && vistos.add(c.url));
+  if (!favs.length && filtro === 'Favoritos') filtro = 'México';
+  pintarChips(); pintarCanales();
+}
+function pintarChips(){
+  const grupos = ['Favoritos', ...LISTAS.map(x=>x[1])];
+  const cats = {}; canales.forEach(c => { if (c.grp) cats[c.grp] = (cats[c.grp]||0) + 1; });
+  Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,12).forEach(([g]) => grupos.push(g));
+  $('#tvchips').innerHTML = grupos.map(g => `<button class="chip ${g===filtro?'on':''}" data-g="${g}">${g==='Favoritos'?'★ ':''}${g}</button>`).join('');
+}
+$('#tvchips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; filtro = b.dataset.g; pintarChips(); pintarCanales(); });
+$('#tvbuscar').addEventListener('input', () => pintarCanales());
+function pintarCanales(){
+  const q = $('#tvbuscar').value.trim().toLowerCase();
+  vista = canales.filter(c => {
+    if (q) return c.nom.toLowerCase().includes(q);
+    if (filtro === 'Favoritos') return favs.includes(c.url);
+    if (filtro === 'México' || filtro === 'En español') return c.lista === filtro;
+    return c.grp === filtro;
+  });
+  $('#tvcuenta').textContent = vista.length + ' canales';
+  const esc = s => s.replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+  $('#canales').innerHTML = vista.slice(0, 250).map((c, i) =>
+    `<div class="canal" data-i="${i}"><div class="logo" ${c.logo?`style="background-image:url('${esc(c.logo)}')"`:''}>${c.logo?'':'📺'}</div>
+      <div style="min-width:0"><div class="nom">${esc(c.nom)}</div><div class="grp">${esc(c.grp || c.lista)}</div></div>
+      <span class="fav ${favs.includes(c.url)?'on':''}" data-f="${i}">★</span></div>`).join('')
+    + (vista.length > 250 ? '<div class="aviso" style="text-align:center">Usa el buscador para ver más…</div>' : '')
+    + (!vista.length ? `<div class="aviso" style="text-align:center;padding:20px">${filtro==='Favoritos'&&!q?'Toca ★ en un canal para agregarlo a favoritos':'Sin resultados'}</div>` : '');
+}
+$('#canales').addEventListener('click', e => {
+  const f = e.target.closest('[data-f]');
+  if (f){ const u = vista[+f.dataset.f].url; favs = favs.includes(u) ? favs.filter(x=>x!==u) : [...favs, u];
+    try{ localStorage.setItem('tvfavs', JSON.stringify(favs)); }catch(_){} f.classList.toggle('on'); return; }
+  const c = e.target.closest('.canal'); if (c) abrirCanal(+c.dataset.i);
+});
+const video = $('#video');
+function abrirCanal(i){
+  if (i < 0 || i >= vista.length) return;
+  actual = i; const c = vista[i];
+  $('#rnombre').textContent = c.nom; $('#rerr').textContent = '';
+  $('#reproductor').classList.add('on');
+  video.src = c.url; video.play().catch(()=>{});
+}
+video.addEventListener('error', () => { $('#rerr').textContent = 'Este canal no carga ahora. Prueba otro o ábrelo en VLC.'; });
+$('#rcerrar').onclick = () => { video.pause(); video.removeAttribute('src'); video.load(); $('#reproductor').classList.remove('on'); };
+$('#rsig').onclick = () => abrirCanal(actual + 1);
+$('#rant').onclick = () => abrirCanal(actual - 1);
+$('#rvlc').onclick = () => { if (actual >= 0) location.href = 'vlc-x-callback://x-callback-url/stream?url=' + encodeURIComponent(vista[actual].url); };
+cargarTV(); setInterval(cargarTV, 6 * 3600 * 1000);
+
+/* ---------- Visualizador con el micrófono ---------- */
+const VIS = (() => {
+  const ESTILOS = [['aureo','Círculo áureo'],['girasol','Girasol'],['espiral','Espiral dorada'],['flor','Flor de la vida'],
+    ['tunel','Túnel'],['radial','Anillo'],['mandala','Mandala'],['galaxia','Galaxia'],['synth','Synthwave'],
+    ['particulas','Partículas'],['onda','Onda'],['barras','Barras'],['prisma','Prisma']];
+  const PHI = (1 + Math.sqrt(5)) / 2, ANG_AUREO = Math.PI * 2 / (PHI * PHI);   // 137.5°
+  const oro = (l = 60, a = 1, dh = 0) => `hsla(${40 + dh + Math.sin(t * 0.3) * 8},95%,${l}%,${a})`;
+  let ctx = null, an = null, stream = null, freq, wave, activo = false, est = 0, gan = 1.0, maxAuto = 0.2;
+  try{ est = +localStorage.getItem('vEstilo') || 0; gan = +localStorage.getItem('vGan') || 1; }catch(e){}
+  const cv = $('#vc'), g = cv.getContext('2d'); let W = 0, H = 0, D = Math.min(2, devicePixelRatio || 1);
+  let t = 0, last = 0, bass = 0, bAvg = 0, mid = 0, high = 0, ener = 0, kick = 0, hue = 270, fase = 0, rot = 0;
+  const bandas = new Float32Array(64);
+  let parts = [];
+  function tam(){ W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = '#05030b'; g.fillRect(0, 0, W, H); }
+  addEventListener('resize', () => activo && tam());
+
+  $('#vEstilos').innerHTML = ESTILOS.map((e, i) => `<button class="chip ${i === est ? 'on' : ''}" data-v="${i}">${e[1]}</button>`).join('');
+  $('#vEstilos').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; est = +b.dataset.v; marcar(); };
+  function marcar(){ document.querySelectorAll('#vEstilos .chip').forEach((c, i) => c.classList.toggle('on', i === est)); try{ localStorage.setItem('vEstilo', est); }catch(e){} $('#vNombre').textContent = ESTILOS[est][1] + ' · sensibilidad ' + gan.toFixed(1) + '×'; }
+
+  async function iniciar(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast('Este navegador no permite usar el micrófono aquí'); return; }
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+    }catch(e){ toast('Sin permiso de micrófono: ' + (e.name || e)); return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(stream);
+    an = ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.72;
+    src.connect(an);
+    freq = new Uint8Array(an.frequencyBinCount); wave = new Uint8Array(an.fftSize);
+    activo = true; $('#visual').classList.add('on'); tam(); marcar(); mostrarUI(); aviso(ESTILOS[est][1]);
+    last = performance.now(); requestAnimationFrame(cuadro);
+  }
+  function parar(){
+    activo = false; $('#visual').classList.remove('on');
+    if (stream) stream.getTracks().forEach(tr => tr.stop()); stream = null;
+    if (ctx) ctx.close(); ctx = null;
+  }
+  $('#vIniciar').onclick = iniciar;
+  $('#vCerrar').onclick = e => { e.stopPropagation(); parar(); };
+  $('#vMas').onclick = e => { e.stopPropagation(); gan = Math.min(4, gan + 0.25); marcar(); try{ localStorage.setItem('vGan', gan); }catch(_){} };
+  $('#vMenos').onclick = e => { e.stopPropagation(); gan = Math.max(0.25, gan - 0.25); marcar(); try{ localStorage.setItem('vGan', gan); }catch(_){} };
+  let uiH = 0;
+  function mostrarUI(){ $('#vui').classList.remove('oculto'); clearTimeout(uiH); uiH = setTimeout(() => $('#vui').classList.add('oculto'), 3000); }
+  function aviso(txt){ const a = $('#vToast'); a.textContent = txt; a.classList.add('on'); clearTimeout(a._h); a._h = setTimeout(() => a.classList.remove('on'), 1200); }
+  cv.addEventListener('click', () => {
+    if ($('#vui').classList.contains('oculto')){ mostrarUI(); return; }
+    est = (est + 1) % ESTILOS.length; marcar(); aviso(ESTILOS[est][1]); mostrarUI();
+    g.fillStyle = '#05030b'; g.fillRect(0, 0, W, H);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && activo) parar(); });
+
+  // ---- análisis ----
+  function analizar(){
+    an.getByteFrequencyData(freq); an.getByteTimeDomainData(wave);
+    const n = 64, nyq = ctx.sampleRate / 2, N = freq.length;
+    let maxb = 0;
+    for (let i = 0; i < n; i++){
+      const f0 = 40 * Math.pow(12000 / 40, i / n), f1 = 40 * Math.pow(12000 / 40, (i + 1) / n);
+      const a = Math.max(1, Math.floor(f0 / nyq * N)), b = Math.max(a + 1, Math.ceil(f1 / nyq * N));
+      let m = 0; for (let k = a; k < b && k < N; k++) m = Math.max(m, freq[k]);
+      const v = Math.pow(m / 255, 1.6) * gan * (1 + i / n * 0.8);
+      bandas[i] = bandas[i] * 0.55 + Math.min(1.2, v) * 0.45; maxb = Math.max(maxb, bandas[i]);
+    }
+    maxAuto = Math.max(maxAuto * 0.995, maxb, 0.15);
+    for (let i = 0; i < n; i++) bandas[i] = Math.min(1, bandas[i] / maxAuto);
+    const avg = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += bandas[i]; return s / (b - a); };
+    bass = avg(0, 8); mid = avg(8, 32); high = avg(32, 64); ener = avg(0, 64);
+    bAvg = bAvg * 0.94 + bass * 0.06;
+    const golpe = bass - bAvg;
+    kick = golpe > 0.12 ? Math.min(1, golpe * 3) : kick * 0.86;
+    hue = (hue + 0.15 + ener * 1.2) % 360;
+  }
+  const col = (h, l = 60, a = 1) => `hsla(${(h % 360 + 360) % 360},95%,${l}%,${a})`;
+  function estela(a){ g.fillStyle = `rgba(5,3,11,${a})`; g.fillRect(0, 0, W, H); }
+  function tri(cx, cy, r, ang){ g.beginPath(); for (let k = 0; k < 3; k++){ const q = ang - Math.PI / 2 + k * 2 * Math.PI / 3; const x = cx + Math.cos(q) * r, y = cy + Math.sin(q) * r; k ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); }
+
+  // ---- estilos ----
+  const dib = {
+    // Círculo áureo: anillos en proporción φ, puntos en el ángulo áureo, latido con los graves
+    aureo(dt){
+      estela(0.22);
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.44;
+      rot += dt * (0.08 + ener * 0.5);
+      for (let k = 0; k < 7; k++){
+        const r = R / Math.pow(PHI, k) * (1 + bandas[k * 8] * 0.18 + kick * 0.05);
+        g.beginPath(); g.arc(cx, cy, r, 0, 6.283);
+        g.strokeStyle = oro(55 + k * 4, 0.55 + bandas[k * 8] * 0.45); g.lineWidth = 1.2 + bandas[k * 8] * 3;
+        g.shadowColor = oro(55); g.shadowBlur = 16; g.stroke();
+        // punto que orbita cada anillo
+        const a = rot * (k % 2 ? -1 : 1) * (1 + k * 0.3) + k * ANG_AUREO;
+        g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.5 + bandas[k * 8] * 5, 0, 6.283);
+        g.fillStyle = oro(80); g.fill();
+      }
+      // pétalos: 89 puntos (Fibonacci) en el ángulo áureo
+      for (let i = 1; i <= 89; i++){
+        const a = i * ANG_AUREO + rot * 0.5, r = Math.sqrt(i / 89) * R * 0.95;
+        const b = bandas[i % 64];
+        g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1 + b * 3.5, 0, 6.283);
+        g.fillStyle = oro(55 + b * 30, 0.35 + b * 0.65, (i % 5) * 3); g.fill();
+      }
+      g.shadowBlur = 0;
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * 0.4);
+      gr.addColorStop(0, oro(70, 0.18 + kick * 0.35)); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(cx - R, cy - R, R * 2, R * 2);
+    },
+    // Girasol: filotaxis (semillas en ángulo áureo) que respira con la música
+    girasol(dt){
+      g.fillStyle = 'rgba(5,3,11,0.35)'; g.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.47, N = 520;
+      rot += dt * (0.04 + ener * 0.25);
+      const esc = 1 + bass * 0.12 + kick * 0.06;
+      for (let i = 0; i < N; i++){
+        const a = i * ANG_AUREO + rot, r = Math.sqrt(i / N) * R * esc;
+        const b = bandas[Math.floor(i / N * 63)];
+        g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.2 + (i / N) * 3 + b * 3, 0, 6.283);
+        g.fillStyle = `hsla(${30 + (i / N) * 25 + b * 40},95%,${45 + b * 35}%,${0.55 + b * 0.45})`; g.fill();
+      }
+    },
+    // Espiral dorada: cuadrados de Fibonacci y su espiral, que hace zoom infinito con los graves
+    espiral(dt){
+      estela(0.25);
+      fase += dt * (0.15 + ener * 0.8);
+      const cx = W / 2, cy = H / 2, z = Math.pow(PHI, fase % 4);
+      g.save(); g.translate(cx, cy); g.rotate(fase * 0.3); g.scale(z * (1 + kick * 0.05), z * (1 + kick * 0.05));
+      // rectángulo áureo dividido en cuadrados de Fibonacci, con su arco en cada cuadrado
+      let w = Math.min(W, H) * 0.95, h = w / PHI, x = -w / 2, y = -h / 2;
+      for (let k = 0; k < 12; k++){
+        const b = bandas[(k * 5) % 64]; let sq, arc;
+        switch (k % 4){
+          case 0: sq = [x, y, h, h]; arc = [x + h, y + h, h, Math.PI, 1.5 * Math.PI]; x += h; w -= h; break;
+          case 1: sq = [x, y, w, w]; arc = [x, y + w, w, 1.5 * Math.PI, 2 * Math.PI]; y += w; h -= w; break;
+          case 2: sq = [x + w - h, y, h, h]; arc = [x + w - h, y, h, 0, 0.5 * Math.PI]; w -= h; break;
+          case 3: sq = [x, y + h - w, w, w]; arc = [x + w, y + h - w, w, 0.5 * Math.PI, Math.PI]; h -= w; break;
+        }
+        g.strokeStyle = oro(45 + b * 30, 0.22 + b * 0.5); g.lineWidth = (1 + b * 2) / z; g.strokeRect(...sq);
+        g.beginPath(); g.arc(arc[0], arc[1], arc[2], arc[3], arc[4]);
+        g.strokeStyle = oro(68 + b * 20, 0.95); g.lineWidth = (2 + b * 4) / z; g.shadowColor = oro(60); g.shadowBlur = 14; g.stroke(); g.shadowBlur = 0;
+      }
+      g.restore();
+      // espiral logarítmica continua encima
+      g.beginPath();
+      for (let th = 0; th < 6 * Math.PI; th += 0.05){
+        const r = 3 * Math.pow(PHI, th / (Math.PI / 2)) * (1 + bass * 0.15);
+        const x2 = cx + Math.cos(th + fase) * r, y2 = cy + Math.sin(th + fase) * r;
+        th ? g.lineTo(x2, y2) : g.moveTo(x2, y2);
+      }
+      g.strokeStyle = oro(75, 0.9); g.lineWidth = 2 + kick * 3; g.shadowColor = oro(60); g.shadowBlur = 20; g.stroke(); g.shadowBlur = 0;
+    },
+    // Flor de la vida: círculos entrelazados (geometría sagrada) que se encienden por bandas
+    flor(dt){
+      estela(0.3);
+      const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.11 * (1 + bass * 0.12 + kick * 0.05);
+      rot += dt * (0.03 + mid * 0.2);
+      const centros = [[0, 0]];
+      for (let anillo = 1; anillo <= 2; anillo++)
+        for (let k = 0; k < 6 * anillo; k++){
+          const lado = Math.floor(k / anillo), paso = k % anillo;
+          const a1 = rot + lado * Math.PI / 3, a2 = rot + (lado + 2) * Math.PI / 3;
+          centros.push([Math.cos(a1) * r * anillo + Math.cos(a2) * r * paso, Math.sin(a1) * r * anillo + Math.sin(a2) * r * paso]);
+        }
+      centros.forEach(([x, y], i) => {
+        const b = bandas[(i * 3) % 64];
+        g.beginPath(); g.arc(cx + x, cy + y, r, 0, 6.283);
+        g.strokeStyle = oro(50 + b * 35, 0.3 + b * 0.7, i * 2); g.lineWidth = 1 + b * 2.5;
+        g.shadowColor = oro(60); g.shadowBlur = 8 + b * 14; g.stroke();
+      });
+      g.beginPath(); g.arc(cx, cy, r * 3, 0, 6.283); g.strokeStyle = oro(70, 0.7); g.lineWidth = 2 + kick * 4; g.stroke();
+      g.shadowBlur = 0;
+    },
+    // Mandala: espectro reflejado en 12 segmentos tipo caleidoscopio
+    mandala(dt){
+      estela(0.2);
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.46, seg = 12;
+      rot += dt * (0.1 + ener * 0.5);
+      g.save(); g.translate(cx, cy);
+      for (let s2 = 0; s2 < seg; s2++){
+        g.save(); g.rotate(rot + s2 * Math.PI * 2 / seg); if (s2 % 2) g.scale(1, -1);
+        g.beginPath(); g.moveTo(0, 0);
+        for (let i = 0; i < 32; i++){
+          const b = bandas[i * 2], r = 20 + i / 32 * R, y = b * R * 0.18;
+          g.lineTo(r, y);
+        }
+        g.strokeStyle = col(hue + s2 * 6, 62, 0.85); g.lineWidth = 2; g.shadowColor = g.strokeStyle; g.shadowBlur = 10; g.stroke();
+        g.beginPath(); g.arc(R * 0.55 * (1 + bass * 0.2), 0, 3 + mid * 8, 0, 6.283); g.fillStyle = col(hue + 180, 70); g.fill();
+        g.restore();
+      }
+      g.restore(); g.shadowBlur = 0;
+    },
+    // Galaxia: brazos espirales de estrellas que giran con la energía
+    galaxia(dt){
+      estela(0.18);
+      const cx = W / 2, cy = H / 2, R = Math.max(W, H) * 0.55;
+      rot += dt * (0.15 + ener * 0.9);
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 420; i++){
+        const brazo = i % 4, d = (i / 420), a = rot * (1.2 - d) + brazo * Math.PI / 2 + d * 7 + Math.sin(i * 12.9898) * 0.35;
+        const r = d * R * (1 + bass * 0.1), b = bandas[Math.floor(d * 63)];
+        g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.85, 0.8 + b * 2.4, 0, 6.283);
+        g.fillStyle = col(hue + d * 120, 55 + b * 30, 0.5 + b * 0.5); g.fill();
+      }
+      g.globalCompositeOperation = 'source-over';
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, 60 + kick * 50);
+      gr.addColorStop(0, `rgba(255,240,220,${0.6 + kick * 0.4})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(cx - 120, cy - 120, 240, 240);
+    },
+    // Synthwave: sol retro y rejilla en perspectiva que avanza con el ritmo
+    synth(dt){
+      const hz = H * 0.55;
+      const cielo = g.createLinearGradient(0, 0, 0, hz);
+      cielo.addColorStop(0, '#05030b'); cielo.addColorStop(1, '#2a0a3a');
+      g.fillStyle = cielo; g.fillRect(0, 0, W, hz);
+      g.fillStyle = '#05030b'; g.fillRect(0, hz, W, H - hz);
+      // sol con franjas
+      const sr = Math.min(W, H) * 0.24 * (1 + bass * 0.08), sx = W / 2, sy = hz - sr * 0.35;
+      const sg = g.createLinearGradient(0, sy - sr, 0, sy + sr);
+      sg.addColorStop(0, '#ffd166'); sg.addColorStop(1, '#ff2e88');
+      g.save(); g.beginPath(); g.arc(sx, sy, sr, 0, 6.283); g.clip();
+      g.fillStyle = sg; g.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+      g.fillStyle = '#2a0a3a';
+      for (let k = 0; k < 7; k++){ const yy = sy + k * sr * 0.16 + (t * 12) % (sr * 0.16); g.fillRect(sx - sr, yy, sr * 2, 2 + k * 1.2); }
+      g.restore();
+      g.shadowColor = '#ff2e88'; g.shadowBlur = 40 + kick * 40; g.beginPath(); g.arc(sx, sy, sr, Math.PI, 0); g.strokeStyle = 'rgba(255,120,180,.4)'; g.stroke(); g.shadowBlur = 0;
+      // montañas = espectro
+      g.beginPath(); g.moveTo(0, hz);
+      for (let i = 0; i <= 64; i++){ const b = bandas[Math.min(63, i < 32 ? 31 - i : i - 32)]; g.lineTo(i / 64 * W, hz - b * H * 0.16); }
+      g.lineTo(W, hz); g.closePath(); g.fillStyle = '#12051f'; g.fill(); g.strokeStyle = '#c65cff'; g.lineWidth = 1.5; g.stroke();
+      // rejilla
+      fase += dt * (0.4 + ener * 1.6);
+      g.strokeStyle = `rgba(198,92,255,${0.55 + kick * 0.4})`; g.lineWidth = 1; g.shadowColor = '#c65cff'; g.shadowBlur = 8;
+      for (let k = 0; k < 14; k++){ const p = ((k + fase % 1) / 14), y = hz + Math.pow(p, 2.2) * (H - hz); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      for (let k = -12; k <= 12; k++){ g.beginPath(); g.moveTo(W / 2 + k * 8, hz); g.lineTo(W / 2 + k * W * 0.18, H); g.stroke(); }
+      g.shadowBlur = 0;
+    },
+    tunel(dt){
+      estela(0.28);
+      const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) * 0.62;
+      fase += dt * (0.12 + ener * 0.9); rot += dt * (0.05 + mid * 0.4);
+      for (let i = 0; i < 14; i++){
+        const p = (fase + i / 14) % 1, r = R * Math.pow(p, 1.8) + 6, a = Math.sin(p * Math.PI);
+        tri(cx, cy, r * (1 + kick * 0.08), rot * (i % 2 ? 1 : -1) * 0.3);
+        g.strokeStyle = col(hue + i * 12, 62, a * (0.35 + ener * 0.65)); g.lineWidth = 1 + p * 5 + kick * 4;
+        g.shadowColor = col(hue + i * 12); g.shadowBlur = 14; g.stroke();
+      }
+      g.shadowBlur = 0;
+      if (kick > 0.4){ g.fillStyle = col(hue + 180, 70, kick * 0.12); g.fillRect(0, 0, W, H); }
+    },
+    radial(dt){
+      estela(0.35);
+      const cx = W / 2, cy = H / 2, r0 = Math.min(W, H) * (0.2 + bass * 0.06 + kick * 0.04);
+      rot += dt * (0.1 + ener * 0.6);
+      const n = 96;
+      g.lineCap = 'round';
+      for (let i = 0; i < n; i++){
+        const b = bandas[Math.floor((i < n / 2 ? i : n - 1 - i) / (n / 2) * 48)];
+        const ang = rot + i / n * Math.PI * 2, L = 8 + b * Math.min(W, H) * 0.32;
+        const x0 = cx + Math.cos(ang) * r0, y0 = cy + Math.sin(ang) * r0, x1 = cx + Math.cos(ang) * (r0 + L), y1 = cy + Math.sin(ang) * (r0 + L);
+        g.strokeStyle = col(hue + i * 3.75, 60 + b * 15); g.lineWidth = 3; g.shadowColor = g.strokeStyle; g.shadowBlur = 10;
+        g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      }
+      g.shadowBlur = 25; g.shadowColor = col(hue, 60);
+      g.beginPath(); g.arc(cx, cy, r0 * 0.92, 0, 6.283); g.strokeStyle = col(hue, 75, 0.9); g.lineWidth = 2 + kick * 6; g.stroke();
+      g.shadowBlur = 0;
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r0 * 0.9);
+      gr.addColorStop(0, col(hue + 40, 60, 0.25 + kick * 0.4)); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r0 * 0.9, 0, 6.283); g.fill();
+    },
+    particulas(dt){
+      estela(0.22);
+      const cx = W / 2, cy = H / 2;
+      const nuevas = 2 + Math.floor(ener * 10 + kick * 60);
+      for (let i = 0; i < nuevas && parts.length < 700; i++){
+        const a = Math.random() * 6.283, v = 40 + Math.random() * 120 + kick * 260;
+        parts.push({x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, h: hue + Math.random() * 80 - 40, r: 1 + Math.random() * 2.5, vida: 1});
+      }
+      g.globalCompositeOperation = 'lighter';
+      parts = parts.filter(p => {
+        const acel = 1 + ener * 2.5;
+        p.x += p.vx * dt * acel; p.y += p.vy * dt * acel; p.vida -= dt * 0.35;
+        if (p.vida <= 0 || p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) return false;
+        g.beginPath(); g.arc(p.x, p.y, p.r * (1 + high * 1.5), 0, 6.283); g.fillStyle = col(p.h, 60, p.vida); g.fill();
+        return true;
+      });
+      g.globalCompositeOperation = 'source-over';
+      g.beginPath(); g.arc(cx, cy, 10 + bass * 40 + kick * 30, 0, 6.283);
+      g.fillStyle = col(hue, 70, 0.5); g.shadowColor = col(hue); g.shadowBlur = 30; g.fill(); g.shadowBlur = 0;
+    },
+    onda(dt){
+      estela(0.18);
+      const N = wave.length, cy = H / 2;
+      for (let capa = 0; capa < 3; capa++){
+        g.beginPath();
+        const amp = H * (0.18 + capa * 0.06) * (0.6 + gan * 0.4), off = capa * 37;
+        for (let i = 0; i < N; i += 4){
+          const x = i / N * W, v = (wave[(i + off) % N] - 128) / 128;
+          const y = cy + v * amp * (1 + kick * 0.5) + Math.sin(t * 2 + i * 0.01 + capa) * 6;
+          i ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+        g.strokeStyle = col(hue + capa * 50, 65, 0.85 - capa * 0.2); g.lineWidth = 2.5 - capa * 0.5;
+        g.shadowColor = g.strokeStyle; g.shadowBlur = 16; g.stroke();
+      }
+      g.shadowBlur = 0;
+    },
+    barras(dt){
+      g.fillStyle = '#05030b'; g.fillRect(0, 0, W, H);
+      const n = 48, gap = 3, bw = (W - 24 - gap * (n - 1)) / n, base = H * 0.62;
+      if (!dib._picos) dib._picos = new Float32Array(n);
+      const pk = dib._picos;
+      for (let i = 0; i < n; i++){
+        const v = bandas[Math.floor(i / n * 64)], h = v * H * 0.5, x = 12 + i * (bw + gap);
+        pk[i] = Math.max(pk[i] - dt * 0.4, v);
+        const gr = g.createLinearGradient(0, base, 0, base - H * 0.5);
+        gr.addColorStop(0, col(hue + 180, 55)); gr.addColorStop(1, col(hue, 65));
+        g.fillStyle = gr; g.shadowColor = col(hue); g.shadowBlur = 10;
+        g.fillRect(x, base - h, bw, h);
+        g.fillStyle = '#fff'; g.fillRect(x, base - pk[i] * H * 0.5 - 4, bw, 2);
+        g.shadowBlur = 0; g.fillStyle = col(hue + 180, 55, 0.18); g.fillRect(x, base + 4, bw, h * 0.35);
+      }
+    },
+    prisma(dt){
+      estela(0.12);
+      const cx = W / 2, cy = H / 2;
+      rot += dt * (0.2 + ener * 1.5) * (kick > 0.5 ? 2 : 1);
+      for (let k = 0; k < 6; k++){
+        const r = Math.min(W, H) * (0.12 + k * 0.07) * (1 + bandas[k * 10] * 0.5);
+        tri(cx, cy, r, rot * (k % 2 ? -1 : 1) + k * 0.3);
+        g.strokeStyle = col(hue + k * 40, 60, 0.9); g.lineWidth = 2 + bandas[k * 10] * 4;
+        g.shadowColor = g.strokeStyle; g.shadowBlur = 18; g.stroke();
+      }
+      g.shadowBlur = 0;
+      if (kick > 0.35){
+        for (let i = 0; i < 3; i++){ const a = Math.random() * 6.283, L = Math.max(W, H);
+          g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * L, cy + Math.sin(a) * L);
+          g.strokeStyle = col(hue + 120, 70, kick * 0.5); g.lineWidth = 1; g.stroke(); }
+      }
+    },
+  };
+
+  function cuadro(ahora){
+  if (location.hash.startsWith('#vtest')) return;
+    if (!activo) return;
+    const dt = Math.min(0.05, (ahora - last) / 1000); last = ahora; t += dt;
+    analizar();
+    dib[ESTILOS[est][0]](dt);
+    requestAnimationFrame(cuadro);
+  }
+  // modo prueba (#vtest=N): audio simulado, 150 cuadros sin animación, para capturas desde la laptop
+  if (location.hash.startsWith('#vtest')){
+    est = +location.hash.split('=')[1] || 0; activo = true; $('#visual').classList.add('on'); tam(); marcar();
+    $('#vui').classList.add('oculto');
+    ctx = {sampleRate: 44100}; wave = new Uint8Array(2048); freq = new Uint8Array(1024);
+    an = {getByteFrequencyData(a){ for (let i = 0; i < a.length; i++) a[i] = Math.max(0, 230 - i * 0.18 + Math.sin(t * 9 + i * 0.07) * 25 + (Math.sin(t * 2 * Math.PI * 2) > 0.8 && i < 20 ? 25 : 0)); },
+          getByteTimeDomainData(a){ for (let i = 0; i < a.length; i++) a[i] = 128 + Math.sin(i * 0.05 + t * 6) * 60 * Math.sin(i * 0.004); }};
+    for (let i = 0; i < 150; i++){ t += 1 / 60; analizar(); dib[ESTILOS[est][0]](1 / 60); }
+    activo = false;
+  }
+  return {parar};
+})();
+
+/* ---------- ciudad (versión pública): GPS o búsqueda por nombre ---------- */
+// la página es pública: no lleva tu ciudad; la eliges en tu teléfono y solo se guarda ahí
+ciudad = {nombre:'Ciudad de México', lat:19.43, lon:-99.13}; let ciudadElegida = false;
+try{ const c = JSON.parse(localStorage.getItem('ciudad') || 'null'); if (c){ ciudad = c; ciudadElegida = true; } }catch(e){}
+if (!ciudadElegida) setTimeout(() => toast('Toca 📍 abajo para elegir tu ciudad'), 2500);
+function ponerCiudad(c){ ciudad = c; try{ localStorage.setItem('ciudad', JSON.stringify(c)); }catch(e){} $('#bCiudad').textContent = '📍 ' + c.nombre; cargarClima(); }
+$('#bCiudad').textContent = '📍 ' + ciudad.nombre;
+$('#bCiudad').onclick = async () => {
+  const q = prompt('Escribe tu ciudad (o deja vacío para usar tu ubicación actual):', '');
+  if (q === null) return;
+  if (!q.trim()){
+    if (!navigator.geolocation){ toast('Ubicación no disponible'); return; }
+    navigator.geolocation.getCurrentPosition(p => ponerCiudad({nombre:'Mi ubicación', lat:+p.coords.latitude.toFixed(3), lon:+p.coords.longitude.toFixed(3)}),
+      () => toast('No se pudo obtener la ubicación'), {timeout: 10000});
+    return;
+  }
+  try{
+    const r = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=es&name=' + encodeURIComponent(q.trim()))).json();
+    const x = r.results && r.results[0];
+    if (!x){ toast('No encontré esa ciudad'); return; }
+    ponerCiudad({nombre: x.name, lat: x.latitude, lon: x.longitude});
+  }catch(e){ toast('Sin conexión'); }
+};
+
+/* ---------- copia local (funciona aunque el iPhone se reinicie sin jailbreak) ---------- */
+if ('serviceWorker' in navigator && !location.hash.startsWith('#vtest')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- efectos (canvas de fondo + espectro) ---------- */
+const fx = $('#fx'), g = fx.getContext('2d'), ec = $('#espectro'), eg = ec.getContext('2d');
+let W, H, DPR = Math.min(2, devicePixelRatio || 1), t = 0, fase = 0, bass = 0, bassAvg = 0, energia = 0;
+const parts = Array.from({length: 46}, () => ({x: Math.random(), y: Math.random(), v: .3 + Math.random() * .9, r: .6 + Math.random() * 1.8, f: Math.random() * 6.28}));
+function tam(){ W = innerWidth; H = innerHeight; fx.width = W * DPR; fx.height = H * DPR; g.setTransform(DPR,0,0,DPR,0,0);
+  const r = ec.getBoundingClientRect(); ec.width = r.width * DPR; ec.height = r.height * DPR; eg.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener('resize', tam); tam();
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+function bandasActuales(){
+  const n = 32, b = new Array(n);
+  if (bandasReal && bandas.length) return bandas;
+  const sonando = sp && sp.sonando, beat = Math.pow(Math.max(Math.sin(t * 2 * Math.PI * 100 / 60), 0), 3);
+  for (let j = 0; j < n; j++){
+    const base = .55 - (j / n) * .35;
+    b[j] = sonando ? Math.min(1, base * (.55 + .45 * Math.abs(Math.sin(t * (1.1 + j * .37) + j * 1.7))) + beat * (j < 6 ? .35 : .08)) : 0;
+  }
+  return b;
+}
+
+let ultimo = performance.now();
+function cuadro(ahora){
+  if ($('#reproductor').classList.contains('on') || $('#visual').classList.contains('on')){ ultimo = ahora; requestAnimationFrame(cuadro); return; }
+  const dt = Math.min(.05, (ahora - ultimo) / 1000); ultimo = ahora; t += dt;
+  const enMusica = paginaActual() === 1;
+  // sin fondo animado en estilo Espejo, o de noche fuera de la página de música: 1 cuadro/seg (ahorra batería)
+  const fondo = !document.body.classList.contains('espejo') && !(document.body.classList.contains('de-noche') && !enMusica);
+  const b = bandasActuales();
+  const bajo = (b[0] + b[1] + b[2] + b[3]) / 4, e = b.reduce((a, x) => a + x, 0) / b.length;
+  bass = bajo; bassAvg = bassAvg * .93 + bajo * .07; energia = energia * .8 + e * .2;
+  const kick = Math.max(0, bass - bassAvg);
+  document.documentElement.style.setProperty('--kick', kick.toFixed(3));
+
+  if (fondo){
+  // fondo
+  g.fillStyle = '#0b0716'; g.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = enMusica ? H * .36 : H * .3;
+  const au = g.createRadialGradient(cx, cy, 20, cx, cy, Math.max(W, H) * .7);
+  au.addColorStop(0, rgba(colA, .28 + bass * .3)); au.addColorStop(.5, rgba(colB, .10)); au.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = au; g.fillRect(0, 0, W, H);
+
+  // túnel de triángulos
+  fase += dt * (.05 + energia * .35);
+  const R = Math.max(W, H) * .95, mix = colA.map((v, i) => Math.round(v * .5 + [198,92,255][i] * .5));
+  for (let i = 0; i < 7; i++){
+    const p = (fase + i / 7) % 1, s = .08 + Math.pow(p, 1.6) * 1.1, a = Math.sin(p * Math.PI) * (.12 + bass * .35);
+    g.beginPath();
+    for (let k = 0; k < 3; k++){ const ang = -Math.PI / 2 + k * 2 * Math.PI / 3; const x = cx + Math.cos(ang) * R * s, y = cy + Math.sin(ang) * R * s; k ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.closePath(); g.strokeStyle = rgba(mix, a); g.lineWidth = 1.5 + p * 3; g.shadowColor = rgba(mix, .9); g.shadowBlur = 12; g.stroke();
+  }
+  g.shadowBlur = 0;
+
+  // partículas
+  const vel = .01 + energia * .09;
+  for (const q of parts){
+    q.y -= q.v * vel * dt * 6; q.x += Math.sin(t * .8 + q.f) * .0004;
+    if (q.y < -.02){ q.y = 1.02; q.x = Math.random(); }
+    const a = (.25 + .5 * Math.abs(Math.sin(t * 1.7 + q.f))) * (.5 + energia);
+    g.beginPath(); g.arc(q.x * W, q.y * H, q.r, 0, 6.283); g.fillStyle = rgba(q.f > 3.14 ? [230,190,255] : [190,225,255], Math.min(1, a)); g.fill();
+  }
+
+  }
+  // progreso
+  if (sp && sp.dur){
+    const pos = posActual(), f = pos / sp.dur;
+    $('#lleno').style.width = (f * 100) + '%'; $('#bola').style.left = (f * 100) + '%'; $('#tpos').textContent = mmss(pos);
+  }
+
+  // espectro
+  if (enMusica){
+    const w = ec.width / DPR, h = ec.height / DPR, n = b.length, gap = 3, bw = (w - gap * (n - 1)) / n;
+    eg.clearRect(0, 0, w, h);
+    const gr = eg.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, '#4dadff'); gr.addColorStop(1, '#c65cff');
+    eg.fillStyle = gr; eg.shadowColor = '#c65cff'; eg.shadowBlur = 8;
+    for (let i = 0; i < n; i++){ const bh = Math.max(2, b[i] * (h - 4)); eg.beginPath(); eg.roundRect ? eg.roundRect(i * (bw + gap), h - bh, bw, bh, 2) : eg.rect(i * (bw + gap), h - bh, bw, bh); eg.fill(); }
+  }
+  if (fondo || enMusica) requestAnimationFrame(cuadro); else setTimeout(() => requestAnimationFrame(cuadro), 1000);
+}
+requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>

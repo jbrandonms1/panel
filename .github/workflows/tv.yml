@@ -1,0 +1,14 @@
+name: Actualizar canales de TV
+on:
+  schedule: [{cron: '0 9 * * 0'}]   # domingos 3 am (hora de México)
+  workflow_dispatch: {}
+permissions: {contents: write}
+jobs:
+  tv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 herramientas/filtrar_tv.py
+      - run: |
+          git config user.name "actualizador"; git config user.email "actions@users.noreply.github.com"
+          git add tv-*.m3u && git commit -m "Canales de TV actualizados" && git push || echo "sin cambios"
