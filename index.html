@@ -331,7 +331,7 @@ const WMO = {0:['☀️','Despejado','🌙'],1:['🌤️','Mayormente despejado'
   95:['⛈️','Tormenta'],96:['⛈️','Tormenta con granizo'],99:['⛈️','Tormenta con granizo']};
 const ico = (c, dia=1) => { const w = WMO[c] || ['·','']; return (!dia && w[2]) ? w[2] : w[0]; };
 let ajustes = {tema:'neon', noche:'auto'}; try{ Object.assign(ajustes, JSON.parse(localStorage.getItem('ajustes')||'{}')); }catch(e){}
-let ciudad = {nombre:'Guadalajara', lat:20.67, lon:-103.35}, despertarHasta = 0;
+let ciudad = {nombre:'Ciudad de México', lat:19.43, lon:-99.13}, despertarHasta = 0;
 function guardarAjustes(){ try{ localStorage.setItem('ajustes', JSON.stringify(ajustes)); }catch(e){} aplicarAjustes(); }
 function aplicarAjustes(){
   document.body.classList.toggle('espejo', ajustes.tema === 'espejo');
